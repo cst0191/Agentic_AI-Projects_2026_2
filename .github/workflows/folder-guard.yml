@@ -1,0 +1,38 @@
+name: Folder Guard
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+# Run guards one at a time so restores never race each other.
+concurrency:
+  group: folder-guard
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Check that the pusher changed only their own folder
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          ACTOR: ${{ github.actor }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          # Use the guard script from BEFORE this push, so a push cannot weaken its own check.
+          if git cat-file -e "$BEFORE:.github/scripts/folder_guard.sh" 2>/dev/null; then
+            git show "$BEFORE:.github/scripts/folder_guard.sh" > "$RUNNER_TEMP/guard.sh"
+          else
+            cp .github/scripts/folder_guard.sh "$RUNNER_TEMP/guard.sh"
+          fi
+          bash "$RUNNER_TEMP/guard.sh" "$BEFORE" "$AFTER" "$ACTOR" "$OWNER"
