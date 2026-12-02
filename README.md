@@ -10,10 +10,10 @@ Individual term-project submissions (source code + presentation slides) for the 
 
 ```
 students/
-├── _TEMPLATE/          ← template (do not edit / 수정 금지)
-├── <github-id-1>/      ← one folder per student / 학생 1명당 폴더 1개
-└── <github-id-2>/
+├── 1002588004/      ← one folder per student, named by Student ID
+├── 1002628901/        학생 1명당 학번 폴더 1개 (이미 만들어져 있음)
+└── ...
 ```
 
-> Push only to `students/<your-github-id>/`. Changes anywhere else are automatically reverted.
-> 본인 폴더 `students/<본인-GitHub-ID>/` 에만 push 하세요. 그 밖의 변경은 자동으로 되돌려집니다.
+> Push only to `students/<your-student-id>/`. Changes anywhere else are automatically reverted.
+> 본인 학번 폴더 `students/<본인-학번>/` 에만 push 하세요. 그 밖의 변경은 자동으로 되돌려집니다.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Folder Guard
-#   Each student may change files only under  students/<their-github-id>/
+#   Each student may change files only under  students/<their-student-id>/
+#   The Student ID <-> GitHub ID mapping is in .github/roster.csv (instructor only).
 #   Changes outside that folder are automatically restored and the run fails
 #   (GitHub e-mails the pusher). The repository owner is not restricted.
 #
@@ -8,6 +9,7 @@
 set -uo pipefail
 
 BEFORE="$1"; AFTER="$2"; ACTOR="$3"; OWNER="$4"
+ROSTER=".github/roster.csv"
 MAX_MB=50
 BOT_NAME="github-actions[bot]"
 BOT_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
@@ -31,10 +33,26 @@ if [[ "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; 
   exit 1
 fi
 
+# Roster (student_id,github_id) is read from BEFORE this push, so a push cannot edit its own permissions.
+declare -A mine=()
+while IFS=, read -r sid gid _ || [ -n "${sid:-}" ]; do
+  sid="$(printf '%s' "$sid" | tr -d '[:space:]')"
+  gid="$(printf '%s' "${gid:-}" | tr -d '[:space:]')"; gid="${gid#@}"
+  [[ "$sid" =~ ^[0-9]+$ ]] || continue
+  if [ -n "$gid" ] && [ "$(lc "$gid")" = "$me" ]; then mine["$sid"]=1; fi
+done < <(git show "$BEFORE:$ROSTER" 2>/dev/null)
+
 mapfile -t changed < <(gq diff --name-only --no-renames "$BEFORE" "$AFTER")
 
+if [ ${#mine[@]} -gt 0 ]; then
+  own_desc="$(printf 'students/%s/ ' "${!mine[@]}")"; own_desc="${own_desc% }"
+else
+  own_desc="(none)"
+  err "GitHub ID '$ACTOR' is not registered in $ROSTER. Send your Student ID and GitHub ID to the instructor."
+fi
+
 echo "Pusher         : $ACTOR"
-echo "Allowed folder : students/$ACTOR/"
+echo "Allowed folder : $own_desc"
 echo "Changed files  : ${#changed[@]}"
 printf '  %s\n' "${changed[@]}"
 echo
@@ -43,7 +61,7 @@ allowed=(); violations=()
 for f in "${changed[@]}"; do
   if [[ "$f" == students/*/* ]]; then
     d="${f#students/}"; d="${d%%/*}"
-    if [ "$(lc "$d")" = "$me" ]; then allowed+=("$f"); continue; fi
+    if [ -n "${mine[$d]:-}" ]; then allowed+=("$f"); continue; fi
   fi
   violations+=("$f")
 done
@@ -79,7 +97,7 @@ done
 if [ ${#violations[@]} -gt 0 ]; then
   echo
   for f in "${violations[@]}"; do
-    err "Not allowed (outside students/$ACTOR/): $f"
+    err "Not allowed (outside your folder $own_desc): $f"
   done
 
   git config user.name  "$BOT_NAME"
@@ -98,7 +116,7 @@ if [ ${#violations[@]} -gt 0 ]; then
       echo "Nothing to restore (already restored)."; restored=1; break
     fi
     {
-      echo "Folder Guard: restore files changed by @$ACTOR outside students/$ACTOR/"
+      echo "Folder Guard: restore files changed by @$ACTOR outside $own_desc"
       echo
       echo "Push: ${BEFORE:0:7}..${AFTER:0:7}"
       printf -- '- %s\n' "${violations[@]}"
@@ -117,4 +135,4 @@ if [ "$errors" -gt 0 ]; then
   echo "   If files were restored, run 'git pull --rebase' before your next push."
   exit 1
 fi
-echo "✅ OK: all changes are inside students/$ACTOR/"
+echo "✅ OK: all changes are inside $own_desc"

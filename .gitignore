@@ -49,3 +49,7 @@ Thumbs.db
 desktop.ini
 ~$*.pptx
 ~$*.docx
+
+# ===== Instructor-only local files =====
+student_number.txt
+출석부.pdf
