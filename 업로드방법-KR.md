@@ -115,11 +115,14 @@ students/<학번>/
 ├── README-EN.md     ← 같은 내용 (영어). 둘 중 하나만 써도 되고, 안 쓰는 파일은 지워도 됩니다
 ├── src/             ← 소스 코드 (requirements.txt 또는 package.json, .env.example 포함)
 ├── presentation/    ← 발표 자료 .pptx 와 .pdf
-└── docs/            ← 보고서, 아키텍처 그림, 데모 영상 링크 등 (선택)
+├── docs/            ← 설명 문서 (.md): 기능, SW 구조, 컴파일, 실행, 참고 문헌
+├── execution_files/ ← 실행 파일 (빌드 결과물)
+└── others/          ← 기타 파일 (압축 파일, 샘플 데이터 등)
 ```
 
 - 발표 자료 파일 이름: `<학번>_final.pptx`, `<학번>_final.pdf` (제안서·중간 발표는 `_proposal`, `_midterm`)
 - **.pptx 와 .pdf 를 모두** 올려 주세요.
+- 각 폴더에 무엇을 올리는지, `docs/` 에 어떤 문서를 쓰는지는 [README-KR.md](README-KR.md#내-폴더-구조) 를 보세요.
 - `.gitkeep` 은 빈 폴더를 유지하기 위한 파일입니다. 지워도 되고 그대로 두어도 됩니다.
 
 ---

@@ -115,11 +115,14 @@ students/<student-id>/
 ├── README-KR.md     ← the same in Korean. Use either one; delete the one you don't use
 ├── src/             ← source code (include requirements.txt or package.json, and .env.example)
 ├── presentation/    ← slides as .pptx AND .pdf
-└── docs/            ← report, architecture diagram, demo video link, etc. (optional)
+├── docs/            ← documentation (.md): features, architecture, build, run, references
+├── execution_files/ ← executables (build output)
+└── others/          ← other files (archives, sample data, etc.)
 ```
 
 - Slide file names: `<student-id>_final.pptx`, `<student-id>_final.pdf` (use `_proposal` or `_midterm` for earlier stages)
 - Upload **both .pptx and .pdf**.
+- For what goes in each folder and which documents to write in `docs/`, see [README-EN.md](README-EN.md#your-folder).
 - The `.gitkeep` files only keep empty folders in Git. You may delete them or leave them.
 
 ---

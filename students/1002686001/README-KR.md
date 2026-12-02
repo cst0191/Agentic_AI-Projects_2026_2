@@ -52,7 +52,9 @@ python main.py
 |---|---|
 | 소스 코드 | [`src/`](src/) |
 | 발표 자료 (PPTX, PDF) | [`presentation/`](presentation/) |
-| 보고서 / 기타 | [`docs/`](docs/) |
+| 문서 (기능, SW 구조, 컴파일·실행 방법, 참고 문헌) | [`docs/`](docs/) |
+| 실행 파일 | [`execution_files/`](execution_files/) |
+| 기타 파일 (압축 파일 등) | [`others/`](others/) |
 
 ## 📚 참고 자료
 

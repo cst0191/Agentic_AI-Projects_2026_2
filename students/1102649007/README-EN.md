@@ -52,7 +52,9 @@ python main.py
 |---|---|
 | Source code | [`src/`](src/) |
 | Slides (PPTX, PDF) | [`presentation/`](presentation/) |
-| Report / other | [`docs/`](docs/) |
+| Documentation (features, architecture, build and run, references) | [`docs/`](docs/) |
+| Executables | [`execution_files/`](execution_files/) |
+| Other files (archives, etc.) | [`others/`](others/) |
 
 ## 📚 References
 

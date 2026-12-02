@@ -16,6 +16,24 @@
 *.gif  binary
 *.mp4  binary
 
+# 실행 파일 / 압축 파일 (execution_files/, others/)
+*.exe  binary
+*.dll  binary
+*.msi  binary
+*.so   binary
+*.dylib binary
+*.app  binary
+*.apk  binary
+*.jar  binary
+*.whl  binary
+*.zip  binary
+*.7z   binary
+*.rar  binary
+*.tar  binary
+*.gz   binary
+*.tgz  binary
+*.bin  binary
+
 # 스크립트 줄바꿈 고정
 *.sh   text eol=lf
 *.bat  text eol=crlf

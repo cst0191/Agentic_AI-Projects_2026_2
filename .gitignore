@@ -1,17 +1,3 @@
-# ===== Secrets (절대 커밋 금지) =====
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-*.p12
-*.pfx
-credentials.json
-service-account*.json
-client_secret*.json
-token.json
-secrets.*
-
 # ===== Python =====
 __pycache__/
 *.py[cod]
@@ -41,6 +27,12 @@ node_modules/
 chroma_db/
 *.faiss
 
+# ===== Student execution_files/ and others/ =====
+# Executables and archives are allowed here even if a rule above ignores them
+# (dist/, build/, *.bin ...). Secrets below are still never allowed.
+!students/*/execution_files/**
+!students/*/others/**
+
 # ===== IDE / OS =====
 .vscode/
 .idea/
@@ -53,3 +45,17 @@ desktop.ini
 # ===== Instructor-only local files =====
 student_number.txt
 출석부.pdf
+
+# ===== Secrets (절대 커밋 금지) — keep this section last so it always wins =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+client_secret*.json
+token.json
+secrets.*
