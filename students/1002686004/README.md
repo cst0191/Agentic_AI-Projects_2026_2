@@ -1,10 +1,10 @@
-# WorkMem: Relationship-Aware Memory for a Work Assistant
+# WorkMem: Relationship-Aware Memory for a Work Assistant (Live Demo: https://workmem.onrender.com/)
 
 > One-line summary: an LLM work assistant that decides for itself what to remember from each work relationship (manager, direct report, client), and rewrites its own memory policy from the user's Keep / Drop feedback.
 
 - **Student ID**: 1002686004
-- **GitHub ID**: @your-github-id
-- **Name**: (optional)
+- **GitHub ID**: https://github.com/wasay530
+- **Name**: ABDUL WASAY SARDAR
 
 ## 📌 Overview
 
