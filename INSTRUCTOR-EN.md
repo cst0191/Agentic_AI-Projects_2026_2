@@ -2,78 +2,66 @@
 
 **English** | [한국어](INSTRUCTOR-KR.md)
 
-This setup lets students push directly to this repository while changing **only their own Student ID folder `students/<student-id>/`**.
-The 17 Student ID folders already exist.
+This setup lets students upload directly to this repository while changing **only their own Student ID folder `students/<student-id>/`**.
+The 17 Student ID folders already exist, and **you do not need to collect or register students' GitHub IDs in advance.**
 
 ## How it works, and its limits
 
 GitHub has **no per-folder push permissions** (such as "user A may push only to folder A"). So three things are combined:
 
-1. Students are invited as **collaborators (write access)**, so they can push directly.
-2. **Student ID ↔ GitHub ID roster** [.github/roster.csv](.github/roster.csv) defines which GitHub account owns which Student ID folder.
-3. **Folder Guard** ([.github/workflows/folder-guard.yml](.github/workflows/folder-guard.yml)) runs on GitHub Actions right after each push. It looks up the pusher (`github.actor`, which cannot be forged) in the roster, **adds a commit that reverts any change outside that student's folder**, and sends a failure e-mail.
+1. Students are invited as **collaborators (write access)**, so they can upload on the web or with `git push`.
+2. **Student ID ↔ GitHub account roster** [.github/roster.csv](.github/roster.csv). The GitHub account column starts empty.
+3. **Folder Guard** ([.github/workflows/folder-guard.yml](.github/workflows/folder-guard.yml)) runs on GitHub Actions right after each push:
+   - When an **unregistered account** first uploads to **one** Student ID folder that is still unclaimed, it **registers that account to that Student ID** and records it in `roster.csv`.
+   - A **registered account** may change only its own Student ID folder. Changes elsewhere get **an automatic revert commit** and a failure e-mail.
+   - Uploading to a folder already registered to another account, or touching several Student ID folders on a first upload, is fully reverted.
 
-So a push that touches another student's folder is not blocked; it is **undone right after the push (usually within 30 seconds)**. Everything stays in the history.
+So a push that touches another student's folder is not blocked; it is **undone right after the push (usually within 30 seconds)**. The pusher (`github.actor`) cannot be forged, and everything stays in the history.
 
 - Pushes by the instructor (the repository owner) are not checked.
 - The guard uses the script and the roster **as they were before the push**, so a student cannot change their permissions by editing the script or `roster.csv` (the edit is reverted).
-- A push from a GitHub account that is not in the roster has all its changes reverted.
-- However, a student who **deletes or changes the workflow file itself (`.github/workflows/folder-guard.yml`)** may stop the guard from running for that push. Section 5's optional setting prevents this; even without it, the commit history and [Activity](https://github.com/cstpeace0191/Agentic_AI-Projects_2026_2/activity) show who did it.
+- **Limit of automatic registration**: if a student uploads to **someone else's Student ID folder first** (by mistake or on purpose), that folder is registered to their account. Every registration commit (`Folder Guard: register @account to students/id/`) is in the history; fix problems as described in section 1.
+- A student who **deletes or changes the workflow file itself (`.github/workflows/folder-guard.yml`)** may stop the guard from running for that push. Section 5's optional setting prevents this; even without it, the commit history and [Activity](https://github.com/cstpeace0191/Agentic_AI-Projects_2026_2/activity) show who did it.
 
-> The repository is **public**, so the folder names (Student IDs) and `roster.csv` are visible to anyone. Once a student pushes to their folder, the commit history also shows which GitHub account belongs to which Student ID. Do not put real names in the repository.
+> The repository is **public**, so the folder names (Student IDs) and `roster.csv` are visible to anyone. Do not put real names in the repository.
 
 ---
 
-## 1. Register Student ID ↔ GitHub ID
+## 1. Checking and fixing registrations
 
-1. Collect each student's **Student ID and GitHub ID** with a survey (Google Form, etc.).
-2. Fill in the `github_id` column of [.github/roster.csv](.github/roster.csv) (GitHub username only, without `@`; case does not matter).
+- [.github/roster.csv](.github/roster.csv) shows which account is registered to which Student ID. It fills in automatically as students make their first upload.
+- Students who have not uploaded yet have an empty `github_id`.
+- **If a registration is wrong** (for example, a student uploaded to someone else's folder first):
+  1. In `roster.csv`, change that line's `github_id` to the correct account, or clear it. (If cleared, the next account to upload there first is registered.)
+  2. Delete any wrongly uploaded files from that Student ID folder.
+  3. Commit and push. Your own pushes are not checked, so the change takes effect immediately.
 
-   ```csv
-   student_id,github_id
-   1002588004,gildong-hong
-   1002628901,another-student
-   ```
+  ```bash
+  git pull
+  # edit .github/roster.csv
+  git add .github/roster.csv
+  git commit -m "Fix roster"
+  git push
+  ```
 
-3. Commit and push. Your own pushes are not checked, so the change takes effect immediately.
-
-   ```bash
-   git add .github/roster.csv
-   git commit -m "Update roster"
-   git push
-   ```
-
-- If a student changes their GitHub ID or gave you the wrong one, just fix `roster.csv` and push.
-- To add a student, create `students/<student-id>/` (copy an existing student's folder and clear it) and add a line to `roster.csv`.
+- If you prefer, you can collect GitHub IDs and **pre-fill** `roster.csv`. Pre-filled Student IDs are not auto-registered; only that account can use them.
+- To add a student, create `students/<student-id>/` (copy an existing student's folder and clear it) and add a line `<student-id>,` to `roster.csv`.
 
 ## 2. Invite students as collaborators
 
-### One at a time on the web
+**Settings → Collaborators → Add people** → enter the student's **GitHub username or the e-mail they signed up to GitHub with** → invite.
 
-**Settings → Collaborators → Add people** → enter the GitHub ID → invite.
-Collaborators on a personal-account repository always get write access.
+- Collaborators on a personal-account repository always get write access.
+- Invitations **expire after 7 days**. Re-invite students who have not accepted from the same page.
+- You do not need to note Student IDs when inviting. The Student ID link is made automatically on the student's first upload.
 
-### Everyone in roster.csv at once (GitHub CLI)
-
-After filling in `roster.csv`, run this from the repository folder. (Requires [GitHub CLI](https://cli.github.com/) and `gh auth login`.)
-
-```bash
-# Git Bash / macOS / Linux
-grep -E '^[0-9]+,[[:space:]]*@?[A-Za-z0-9]' .github/roster.csv | cut -d, -f2 | tr -d '\r @' | while read -r u; do
-  gh api -X PUT "repos/cstpeace0191/Agentic_AI-Projects_2026_2/collaborators/$u" --silent && echo "invited $u"
-done
-```
-
-```powershell
-# Windows PowerShell
-Import-Csv .github/roster.csv | Where-Object { $_.github_id.Trim() } | ForEach-Object {
-  $u = $_.github_id.Trim().TrimStart('@')
-  gh api -X PUT "repos/cstpeace0191/Agentic_AI-Projects_2026_2/collaborators/$u" --silent
-  "invited $u"
-}
-```
-
-Invitations **expire after 7 days**. Re-invite students who have not accepted from **Settings → Collaborators**. Running the script again for students who already accepted is harmless.
+> If you have a list of usernames, you can invite them all with GitHub CLI. (One per line in `students.txt`; do not commit this file.)
+>
+> ```bash
+> while read -r u; do
+>   [ -n "$u" ] && gh api -X PUT "repos/cstpeace0191/Agentic_AI-Projects_2026_2/collaborators/$u" --silent && echo "invited $u"
+> done < students.txt
+> ```
 
 ## 3. Protect the main branch (required)
 

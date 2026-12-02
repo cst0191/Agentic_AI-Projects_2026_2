@@ -1,5 +1,5 @@
-# Student_ID -> GitHub ID roster. Only the instructor edits this file.
-# Fill in github_id (the student's GitHub username, without @) after collecting it.
+# Student_ID -> GitHub ID roster. An empty github_id is filled in automatically
+# by Folder Guard on the student's first push to that folder. Only the instructor edits this file.
 student_id,github_id
 1002588004,
 1002628901,

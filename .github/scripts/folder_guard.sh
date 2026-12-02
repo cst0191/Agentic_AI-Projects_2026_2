@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Folder Guard
 #   Each student may change files only under  students/<their-student-id>/
-#   The Student ID <-> GitHub ID mapping is in .github/roster.csv (instructor only).
+#   The Student ID <-> GitHub ID mapping is in .github/roster.csv.
+#   An empty github_id is filled in automatically by the student's first push
+#   to that folder; after that, only that account may change the folder.
 #   Changes outside that folder are automatically restored and the run fails
 #   (GitHub e-mails the pusher). The repository owner is not restricted.
 #
@@ -34,21 +36,47 @@ if [[ "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; 
 fi
 
 # Roster (student_id,github_id) is read from BEFORE this push, so a push cannot edit its own permissions.
-declare -A mine=()
+declare -A mine=() owner_of=()
 while IFS=, read -r sid gid _ || [ -n "${sid:-}" ]; do
   sid="$(printf '%s' "$sid" | tr -d '[:space:]')"
   gid="$(printf '%s' "${gid:-}" | tr -d '[:space:]')"; gid="${gid#@}"
   [[ "$sid" =~ ^[0-9]+$ ]] || continue
+  owner_of["$sid"]="$(lc "$gid")"
   if [ -n "$gid" ] && [ "$(lc "$gid")" = "$me" ]; then mine["$sid"]=1; fi
 done < <(git show "$BEFORE:$ROSTER" 2>/dev/null)
 
 mapfile -t changed < <(gq diff --name-only --no-renames "$BEFORE" "$AFTER")
 
+# ---- first push: claim a Student ID folder automatically ----
+# An account that owns no folder yet is linked to the folder it pushes to,
+# if the push touches exactly one enrolled, still-unclaimed Student ID folder.
+claim=""
+if [ ${#mine[@]} -eq 0 ]; then
+  declare -A touched=()
+  for f in "${changed[@]}"; do
+    if [[ "$f" == students/*/* ]]; then d="${f#students/}"; touched["${d%%/*}"]=1; fi
+  done
+  if [ ${#touched[@]} -eq 1 ]; then
+    d="${!touched[*]}"
+    if [ -z "${owner_of[$d]+x}" ]; then
+      err "'students/$d/' is not an enrolled Student ID folder. Push only to your own Student ID folder."
+    elif [ -n "${owner_of[$d]}" ]; then
+      err "'students/$d/' is already registered to another GitHub account. If this is your folder, contact the instructor."
+    else
+      claim="$d"; mine["$d"]=1
+      echo "First push from '$ACTOR': registering this account to students/$d/"
+    fi
+  elif [ ${#touched[@]} -eq 0 ]; then
+    err "GitHub account '$ACTOR' is not registered yet. Your first push must change files in your own Student ID folder (students/<student-id>/)."
+  else
+    err "GitHub account '$ACTOR' is not registered yet, and this push changes several Student ID folders (${!touched[*]}). Your first push must change only your own folder."
+  fi
+fi
+
 if [ ${#mine[@]} -gt 0 ]; then
   own_desc="$(printf 'students/%s/ ' "${!mine[@]}")"; own_desc="${own_desc% }"
 else
   own_desc="(none)"
-  err "GitHub ID '$ACTOR' is not registered in $ROSTER. Send your Student ID and GitHub ID to the instructor."
 fi
 
 echo "Pusher         : $ACTOR"
@@ -93,16 +121,18 @@ for f in "${allowed[@]}"; do
   fi
 done
 
-# ---- restore everything outside the student's folder ----
+# ---- restore everything outside the student's folder, and record a first-push registration ----
 if [ ${#violations[@]} -gt 0 ]; then
   echo
   for f in "${violations[@]}"; do
     err "Not allowed (outside your folder $own_desc): $f"
   done
+fi
 
+if [ ${#violations[@]} -gt 0 ] || [ -n "$claim" ]; then
   git config user.name  "$BOT_NAME"
   git config user.email "$BOT_EMAIL"
-  restored=0
+  done_ok=0
   for attempt in 1 2 3 4 5; do
     git fetch -q origin main && git checkout -q -B main origin/main || { sleep 3; continue; }
     for f in "${violations[@]}"; do
@@ -112,21 +142,37 @@ if [ ${#violations[@]} -gt 0 ]; then
         git rm -q --ignore-unmatch -- "$f" >/dev/null
       fi
     done
+    if [ -n "$claim" ]; then
+      cur="$(grep -E "^${claim}," "$ROSTER" | head -1 | cut -d, -f2 | tr -d '[:space:]@')"
+      if [ -z "$cur" ]; then
+        sed -i -E "s/^${claim},[[:space:]]*\$/${claim},${ACTOR}/" "$ROSTER"
+        git add "$ROSTER"
+      elif [ "$(lc "$cur")" != "$me" ]; then
+        err "students/$claim/ was registered to '$cur' at the same moment. Contact the instructor."
+      fi
+    fi
     if git diff --cached --quiet; then
-      echo "Nothing to restore (already restored)."; restored=1; break
+      echo "Nothing to change (already done)."; done_ok=1; break
     fi
     {
-      echo "Folder Guard: restore files changed by @$ACTOR outside $own_desc"
+      if [ ${#violations[@]} -gt 0 ]; then
+        echo "Folder Guard: restore files changed by @$ACTOR outside $own_desc"
+      else
+        echo "Folder Guard: register @$ACTOR to students/$claim/"
+      fi
       echo
       echo "Push: ${BEFORE:0:7}..${AFTER:0:7}"
-      printf -- '- %s\n' "${violations[@]}"
+      [ -n "$claim" ] && echo "Registered: students/$claim/ -> @$ACTOR"
+      [ ${#violations[@]} -gt 0 ] && printf -- '- restored %s\n' "${violations[@]}"
     } | git commit -q -F -
     if git push -q origin main; then
-      echo "Restored ${#violations[@]} file(s) and pushed the fix."; restored=1; break
+      [ ${#violations[@]} -gt 0 ] && echo "Restored ${#violations[@]} file(s)."
+      [ -n "$claim" ] && echo "Registered '$ACTOR' to students/$claim/."
+      done_ok=1; break
     fi
     sleep $((attempt*3))
   done
-  [ "$restored" = 1 ] || err "Automatic restore failed. The instructor must fix this push manually."
+  [ "$done_ok" = 1 ] || err "Automatic restore/registration failed. The instructor must fix this push manually."
 fi
 
 echo
